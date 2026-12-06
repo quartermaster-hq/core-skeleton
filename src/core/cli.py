@@ -32,13 +32,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     queue = groups.add_parser("queue")
     queue_commands = queue.add_subparsers(dest="command", required=True)
     queue_add = queue_commands.add_parser("add")
+    _queue_gate_options(queue_add)
     queue_add.add_argument("--title", required=True)
     queue_add.add_argument("--body", default="")
     queue_claim = queue_commands.add_parser("claim")
+    _queue_gate_options(queue_claim)
     queue_claim.add_argument("id")
     queue_list = queue_commands.add_parser("list")
+    _queue_gate_options(queue_list)
     queue_list.add_argument("--state", choices=STATES)
     queue_move = queue_commands.add_parser("move")
+    _queue_gate_options(queue_move)
     queue_move.add_argument("id")
     queue_move.add_argument("target", choices=STATES)
 
@@ -64,6 +68,16 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
             _print({"recorded": args.decision})
     elif args.group == "queue":
+        if args.gate:
+            if not args.actor:
+                parser.error("--actor is required with --gate")
+            resource = f"task/{args.id}" if args.command in {"claim", "move"} else "queue"
+            decision = ApprovalGate(
+                args.rules, AuditLog(args.data_dir / "audit.jsonl")
+            ).check(args.actor, f"queue.{args.command}", resource)
+            if decision.effect != "allow":
+                _print({"effect": decision.effect, "reason": decision.reason})
+                return 2
         tasks = TaskQueue(args.data_dir / "tasks")
         if args.command == "add":
             card = tasks.add(args.title, args.body)
@@ -93,6 +107,13 @@ def _gate_target(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--actor", required=True)
     parser.add_argument("--action", required=True)
     parser.add_argument("--resource", required=True)
+
+
+def _queue_gate_options(parser: argparse.ArgumentParser) -> None:
+    """Add optional policy checks to one queue command."""
+    parser.add_argument("--gate", action="store_true")
+    parser.add_argument("--rules", type=Path, default=Path("config.example.toml"))
+    parser.add_argument("--actor")
 
 
 def _print(value: object) -> None:

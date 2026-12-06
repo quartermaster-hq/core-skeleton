@@ -19,6 +19,12 @@ transition to one caller. Old locks may be reclaimed after the configured
 stale interval; operators should choose that interval with expected work
 duration in mind. The queue does not execute tasks.
 
+CLI queue commands may opt into a gate check with `--gate`. This check uses
+the supplied actor, a `queue.<command>` action, and either `queue` or
+`task/<id>` as the resource. Checks that do not return allow stop before a
+queue object is created. The CLI does not authenticate the actor or force
+the flag; applications needing enforcement must provide both controls.
+
 Plugins expose `name`, `version`, `capabilities`, and `run(payload)`.
 Discovery loads installed entry points in the `core_skeleton.plugins` group
 and Python files in a specified folder. Discovery executes plugin code, so
