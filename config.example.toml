@@ -1,0 +1,10 @@
+[core]
+name = "core-skeleton"
+mode = "example"
+
+[storage]
+location = "./data"
+
+[routing]
+default_ability = "example"
+privacy_level = "example"
