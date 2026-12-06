@@ -1,27 +1,65 @@
 # core-skeleton
 
-An empty, generic Python skeleton for a modular core. Interfaces describe where
-implementations can go; they do not perform useful work.
+A generic Python 3.11+ core with four working modules and five interface-only
+areas. Version 0.1.0 is a small local foundation, not a production service.
 
-## Layout
+## Working modules
 
-- `src/core/policy`: approval decisions
-- `src/core/tasks`: queued work
-- `src/core/agents`: worker registration and routing
-- `src/core/memory`: notes
-- `src/core/library`: filed items
-- `src/core/ingestor`: input normalization
-- `src/core/connectors`: extensions
-- `src/core/audit`: event recording
-- `config.example.toml`: placeholder settings
+- Policy gate: ordered TOML rules return `allow`, `ask`, or `deny`.
+  Approval records expire, and every check is audited.
+- Task queue: Markdown cards move through `ready → claimed → review →
+  accepted | parked` with atomic file moves and task locks.
+- Audit log: append-only JSONL events have a hash chain and size-based rotation.
+- Plugins: installed entry points or a trusted local folder can supply plugins.
+  `examples/echo.py` returns its input.
 
-## Tests
+The CLI exposes these features through `core gate check`, `core queue
+add|claim|list|move`, `core audit verify`, and `core plugins list`. It also
+provides `core gate approve` to record an approval or rejection.
 
-From the repository root, run `python -m unittest discover -s tests -v`.
-The tests require only the Python standard library and import every module.
+## Quickstart
 
-This is a skeleton, not production software. It has no persistence, service
-integration, or enforcement. Implement and review each interface before use.
+Install from this checkout with Python 3.11 or newer:
+
+```sh
+python -m pip install -e .
+core gate check --rules config.example.toml --actor sample --action example.read --resource item
+core gate approve --rules config.example.toml --who reviewer --actor sample --action example.read --resource item --decision approve --ttl 300
+core gate check --rules config.example.toml --actor sample --action example.read --resource item
+core queue add --title "Example task" --body "Example body"
+core queue list --state ready
+core audit verify
+core plugins list --folder examples
+```
+
+The default local data directory is `.core-data`. The queue commands return
+task IDs for later `claim` and `move` calls. An unknown action is denied.
+The example rule asks for approval; it is not an open access policy.
+
+Run tests with `python -m unittest discover -s tests -v` or, when installed,
+`python -m pytest tests`.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    CLI --> Gate
+    CLI --> Queue
+    CLI --> Plugins
+    Gate --> Audit
+    Queue --> Cards[Markdown cards]
+    Audit --> Events[JSONL chain]
+    Plugins --> Extensions[Trusted extensions]
+```
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for file formats and limits.
+
+## Interfaces only
+
+`agents/registry`, `agents/routing`, `memory/store`, `library/store`,
+and `ingestor/pipeline` define abstract contracts with no implementation.
+This package has no worker execution, persistence for those interfaces, or
+external service connections.
 
 Licensed under Apache-2.0. The license permits commercial use. No trademark
-rights are granted.
+rights are granted. See [CLA.md](CLA.md) for contribution terms.

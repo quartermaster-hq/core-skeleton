@@ -8,3 +8,9 @@ location = "./data"
 [routing]
 default_ability = "example"
 privacy_level = "example"
+
+[[rules]]
+actor = "*"
+action = "example.read"
+resource = "*"
+effect = "ask"

@@ -1,5 +1,6 @@
-"""Turn an input into a normalized record."""
+"""Unimplemented input normalization contract."""
 
+from abc import ABC, abstractmethod
 from typing import NamedTuple
 
 
@@ -8,8 +9,11 @@ class Record(NamedTuple):
     body: str
 
 
-class Ingestor:
+class Ingestor(ABC):
     """Normalize an input before it enters storage."""
 
     def normalize(self, source_id: str, content: bytes) -> Record:
+        """Produce a normalized record."""
         raise NotImplementedError
+
+    normalize = abstractmethod(normalize)
